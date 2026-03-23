@@ -1,110 +1,141 @@
+# Represents a single menu item
 class MenuItem:
-    # Menu item class with name and price
-    def __init__(self, name, price):
-        self.name = name
-        self.price = price
+    def __init__(self, name, price, category):
+        self.name = name          # Item name
+        self.price = price        # Base price
+        self.category = category  # "food" or "drink"
 
     def get_details(self):
         return f"{self.name} (£{self.price:.2f})"
 
-    def get_price(self):
-        return self.price
 
-
+# Handles menu display and selection
 class Menu:
     def __init__(self):
         self.items = []
 
     def load_menu(self):
-        self.items.append(MenuItem("Chicken", 10.00))
-        self.items.append(MenuItem("Samosas", 8.00))
-        self.items.append(MenuItem("Fish and Chips", 6.00))
-        self.items.append(MenuItem("Chicken Tikka Wrap", 4.00))
-        self.items.append(MenuItem("Veggie Soup", 3.00))
-        self.items.append(MenuItem("Apple Pie", 2.00))
-        self.items.append(MenuItem("Special Dish", 20.00))
+        # Food items
+        self.items.append(MenuItem("Chicken", 10.00, "food"))
+        self.items.append(MenuItem("Samosas", 8.00, "food"))
+        self.items.append(MenuItem("Fish and Chips", 6.00, "food"))
+        self.items.append(MenuItem("Chicken Tikka Wrap", 4.00, "food"))
+        self.items.append(MenuItem("Veggie Soup", 3.00, "food"))
+        self.items.append(MenuItem("Apple Pie", 2.00, "food"))
 
-    def display(self):
-        print("\n" + "*" * 30)
-        print("🍔 Canteen App ")
-        print("*" * 30)
+        # Drink items
+        self.items.append(MenuItem("Water", 1.50, "drink"))
+        self.items.append(MenuItem("Coke", 2.00, "drink"))
+        self.items.append(MenuItem("Orange Juice", 2.50, "drink"))
+        self.items.append(MenuItem("Tea", 1.20, "drink"))
+        self.items.append(MenuItem("Coffee", 1.80, "drink"))
 
-        for i, item in enumerate(self.items):
-            print(f"{i+1}. {item.get_details()}")
+    def display_menu(self, show_header=True):
+        if show_header:
+            print("\n" + "*" * 30)
+            print("\U0001F354 Welcome To The Canteen App")
+            print("*" * 30)
 
+        index = 1
+        self.numbered_items = []  # Stores items in display order
+
+        print("\n🍽 FOOD:")
+        for item in self.items:
+            if item.category == "food":
+                print(f"{index}. {item.get_details()}")
+                self.numbered_items.append(item)
+                index += 1
+
+        print("\n🥤 DRINKS:")
+        for item in self.items:
+            if item.category == "drink":
+                print(f"{index}. {item.get_details()}")
+                self.numbered_items.append(item)
+                index += 1
+
+    def get_item_by_number(self, choice):
+        if 1 <= choice <= len(self.numbered_items):
+            return self.numbered_items[choice - 1]
+        return None
+
+    def display_actions(self):
+        print("\n" + "-" * 30)
+        print("[view] View Current Order")
+        print("[remove] Remove Item")
+        print("[clear] Clear Cart")
+        print("[checkout] Finalize and Pay")
+        print("[exit] Exit Application")
         print("-" * 30)
-        print("🛒 [view] View Current Order")
-        print("➖ [remove] Remove Item")
-        print("💳 [checkout] Finalize and Pay")
-        print("❌ [exit] Exit Application")
-        print("-" * 30)
 
 
+# Handles cart logic
 class Order:
     def __init__(self):
         self.cart = []
 
-    def add_item(self, item: MenuItem):
-        self.cart.append(item)
-        print(f"✅ Added {item.name} to your order 🍽️")
+    def add_item(self, name, price, quantity):
+        # Add item with quantity
+        self.cart.append({
+            "name": name,
+            "price": price,
+            "quantity": quantity
+        })
+        print(f"-> Added {quantity} x {name} to your order.")
+
+    def remove_item(self, name):
+        # Remove first matching item
+        for item in self.cart:
+            if item["name"].lower() == name.lower():
+                self.cart.remove(item)
+                print(f"-> Removed {name} from your order.")
+                return
+        print("Item not found in cart.")
+
+    def clear_cart(self):
+        self.cart.clear()
+        print("-> Cart cleared.")
 
     def calculate_total(self):
-        total = 0
-        for item in self.cart:
-            total += item.get_price()
-        return total
+        # Multiply price by quantity
+        total = sum(item["price"] * item["quantity"] for item in self.cart)
+
+        discount = 0
+        if total > 20:
+            discount = total * 0.10  # 10% discount
+
+        return total, discount, total - discount
 
     def display_cart(self):
-        print("\n" + "=" * 30)
-        print("🛒 Current Order")
-        print("=" * 30)
+        print("\n" + "*" * 30)
+        print("\U0001F6D2 Your Current Order")
+        print("*" * 30)
 
         if not self.cart:
             print("Your cart is empty.")
             return
 
-        item_counts = {}
-
+        # Display each item
         for item in self.cart:
-            if item.name in item_counts:
-                item_counts[item.name] += 1
-            else:
-                item_counts[item.name] = 1
-
-        for name, count in item_counts.items():
-            price = next(item.get_price() for item in self.cart if item.name == name)
-            print(f"{name} (x{count}) @ £{price:.2f}")
+            line_total = item["price"] * item["quantity"]
+            print(f"{item['name']} (x{item['quantity']}) - £{line_total:.2f}")
 
         print("-" * 30)
-        print(f"Total: £{self.calculate_total():.2f}")
 
-    def remove_item(self):
-        if not self.cart:
-            print("Your cart is empty.")
-            return
-
-        print("\nItems in your cart:")
-        for i, item in enumerate(self.cart):
-            print(f"{i+1}. {item.name} (£{item.price:.2f})")
-
-        try:
-            choice = int(input("Enter item number to remove: "))
-
-            if 1 <= choice <= len(self.cart):
-                removed = self.cart.pop(choice - 1)
-                print(f"❌ Removed {removed.name} from your order.")
-            else:
-                print("Invalid item number.")
-
-        except ValueError:
-            print("Please enter a valid number.")
+        total, discount, final = self.calculate_total()
+        print(f"Subtotal: £{total:.2f}")
+        print(f"Discount: -£{discount:.2f}")
+        print(f"Total: £{final:.2f}")
 
 
+# Main application controller
 class CanteenApp:
     def __init__(self):
         self.menu = Menu()
-        self.current_order = Order()
+        self.order = Order()
         self.menu.load_menu()
+
+        self.first_display = True
+        self.ordering_mode = True
 
     def handle_input(self, user_input):
         user = user_input.strip().lower()
@@ -113,53 +144,75 @@ class CanteenApp:
             print("\nThank you for using the Canteen App. Goodbye!")
             return False
 
-        elif user == "view":
-            self.current_order.display_cart()
+        if user == "view":
+            self.order.display_cart()
             input("\nPress Enter to continue...")
             return True
 
-        elif user == "remove":
-            self.current_order.remove_item()
-            input("\nPress Enter to continue...")
+        if user == "remove":
+            name = input("Enter item name to remove: ")
+            self.order.remove_item(name)
             return True
 
-        elif user == "checkout":
-            self.current_order.display_cart()
-            total = self.current_order.calculate_total()
+        if user == "clear":
+            self.order.clear_cart()
+            return True
 
-            print("\n💳 *** TRANSACTION COMPLETE ***")
-            print(f"Your final total is: £{total:.2f}")
-            print("Please proceed to the counter for payment.")
-            print("Thank you! 🍔")
-
+        if user == "checkout":
+            self.order.display_cart()
+            print("\nThank you for your order!")
             return False
 
-        try:
-            choice = int(user_input)
+        if self.ordering_mode:
+            try:
+                choice = int(user_input)
+                item = self.menu.get_item_by_number(choice)
 
-            if 1 <= choice <= len(self.menu.items):
-                selected_item = self.menu.items[choice - 1]
-                self.current_order.add_item(selected_item)
+                if item:
+                    # Handle drink sizes
+                    if item.category == "drink":
+                        size = input("Choose size (S/L): ").lower()
 
-                # Ask if user wants to add more items
-                more = input("➕ Do you want to add another item? (yes/no): ").lower()
+                        if size == "large":
+                            price = item.price + 0.80
+                            name = f"{item.name} (Large)"
+                        else:
+                            price = item.price
+                            name = f"{item.name} (Small)"
+                    else:
+                        name = item.name
+                        price = item.price
 
-                if more == "yes":
-                    return True
-                elif more == "no":
-                    print("You can type 'view' to see your order or continue ordering.")
-                    input("\nPress Enter to continue...")
-                    return True
+                    # Ask quantity
+                    try:
+                        quantity = int(input("How many would you like?: "))
+                        if quantity <= 0:
+                            print("Quantity must be at least 1.")
+                            return True
+                    except ValueError:
+                        print("Invalid quantity.")
+                        return True
+
+                    self.order.add_item(name, price, quantity)
+
+                    more = input("Add another item? (yes/no): ").lower()
+
+                    if more == "yes":
+                        return True
+                    elif more == "no":
+                        self.ordering_mode = False
+                        return True
+                    else:
+                        print("Invalid option.")
+                        return True
                 else:
-                    print("Invalid response. Returning to menu.")
-                    input("\nPress Enter to continue...")
-                    return True
+                    print("Invalid selection.")
 
-            else:
-                print(f"Error: Choose between 1 and {len(self.menu.items)}.")
+            except ValueError:
+                print("Please enter a valid number.")
 
-        except ValueError:
-            print("Invalid input. Enter a menu number or command.")
+        else:
+            print("Invalid option. Use view/remove/clear/checkout/exit.")
 
         input("\nPress Enter to continue...")
         return True
@@ -168,11 +221,18 @@ class CanteenApp:
         running = True
 
         while running:
-            self.menu.display()
+            if self.ordering_mode:
+                self.menu.display_menu(show_header=self.first_display)
+            else:
+                self.menu.display_actions()
+
             user_input = input("Enter your choice: ")
             running = self.handle_input(user_input)
 
+            self.first_display = False
 
+
+# Run the app
 if __name__ == "__main__":
     try:
         app = CanteenApp()
@@ -180,4 +240,3 @@ if __name__ == "__main__":
     except Exception as e:
         print("\n!! CRITICAL SYSTEM ERROR !!")
         print(f"Application terminated due to: {e}")
-
